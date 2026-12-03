@@ -83,15 +83,3 @@ Saat program dimulai, sistem otomatis memuat 5 *room* awal khas *Two Point Hospi
 | **9** | **Kelola Room** | `tambahRoom` / `hapusRoom` (hanya jika room kosong) |
 | **10** | **Statistik Operasional** | Ringkasan beban antrean, utilisasi room (%), dan distribusi penyakit |
 | **0** | **Keluar** | Membersihkan seluruh memori dinamis (`destroyQueue`, `destroyListRoom`) |
-
-
----
-
-## Deploy Web Visualizer ke Vercel (Untuk Pemahaman Alur Tim)
-
-Folder `web/index.html` berisi simulasi interaktif berbasis browser yang mereplikasi alur dan log *pointer* dari implementasi C++.
-
-1. Push proyek ini ke repository **GitHub** (pastikan `.gitignore` ikut ter-push agar file `.exe` tidak masuk ke repo utama).
-2. Buka [vercel.com](https://vercel.com) → **Add New Project** → pilih repository GitHub tersebut.
-3. Pada **Framework Preset**, pilih **Other** (konfigurasi `vercel.json` sudah mengarahkan *output directory* ke `web`).
-4. Klik **Deploy** — link publik siap dibagikan ke anggota kelompok untuk mencoba alur simulasi lewat browser/HP.
