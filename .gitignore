@@ -1,0 +1,17 @@
+# Compiled C++ binaries & object files
+*.exe
+*.o
+*.obj
+*.out
+
+# IDE & Editor folders
+.vscode/
+.idea/
+*.cbp
+*.layout
+*.depend
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini

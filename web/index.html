@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TPH-Sim :: Interactive Flow Visualizer (Queue &amp; Multi Linked List)</title>
+  <style>
+    :root {
+      --teal-700: #0f766e;
+      --teal-800: #115e59;
+      --teal-50: #f0fdfa;
+      --blue-600: #2563eb;
+      --sky-600: #0284c7;
+      --red-600: #dc2626;
+      --amber-600: #d97706;
+      --green-600: #16a34a;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-600: #475569;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--slate-100);
+      color: var(--slate-800);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--teal-700), var(--teal-800));
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.3px; }
+    .brand p { font-size: 0.85rem; color: #ccfbf1; margin-top: 2px; }
+
+    .kpi-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .kpi {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(94, 234, 212, 0.45);
+      border-radius: 10px;
+      padding: 6px 14px;
+      min-width: 96px;
+      text-align: center;
+    }
+    .kpi span { display: block; font-size: 0.68rem; color: #99f6e4; text-transform: uppercase; }
+    .kpi strong { font-size: 1rem; color: #fff; }
+
+    .container {
+      max-width: 1280px;
+      margin: 16px auto;
+      padding: 0 16px 24px;
+    }
+
+    .flow-banner {
+      background: #fff;
+      border: 1px solid var(--slate-300);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .step-pill {
+      background: var(--teal-50);
+      border: 1px solid #99f6e4;
+      color: var(--teal-800);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .arrow { color: #94a3b8; font-weight: 700; }
+    .note-badge {
+      font-size: 0.78rem;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: #fff;
+      border: 1px solid var(--slate-300);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .progress-wrap {
+      background: var(--slate-200);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--sky-600);
+      transition: width 0.25s ease;
+    }
+    .progress-fill.full { background: var(--red-600); }
+    .progress-fill.ok { background: var(--green-600); }
+
+    .queue-list { display: flex; flex-direction: column; gap: 6px; }
+    .q-node {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-300);
+      border-radius: 10px;
+      padding: 10px;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .q-node:hover { border-color: var(--teal-700); background: var(--teal-50); }
+    .q-node.urgent { border-left: 4px solid var(--red-600); }
+    .q-node.normal { border-left: 4px solid var(--blue-600); }
+
+    .q-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #fff;
+      display: inline-block;
+    }
+    .badge.urgent { background: var(--red-600); }
+    .badge.normal { background: var(--blue-600); }
+    .badge.head { background: var(--teal-700); }
+
+    .q-meta { font-size: 0.8rem; color: var(--slate-600); display: flex; justify-content: space-between; align-items: center; }
+    .q-arrow { text-align: center; font-size: 0.78rem; color: #94a3b8; font-weight: 700; }
+
+    .rooms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .room-card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-300);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .room-card.selected { border: 2px solid var(--sky-600); }
+    .room-head {
+      background: var(--sky-600);
+      color: #fff;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .room-head.full { background: var(--amber-600); }
+    .room-body { padding: 10px 12px; }
+    .room-spec {
+      font-size: 0.78rem;
+      color: var(--slate-600);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .child-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .child-chip {
+      background: #fff;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .child-chip.urgent { border-color: #fca5a5; }
+    .empty-txt { font-size: 0.8rem; color: #94a3b8; text-align: center; padding: 10px 0; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 7px 6px;
+      border: 1px solid var(--slate-300);
+      background: var(--slate-50);
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--teal-700);
+      color: #fff;
+      border-color: var(--teal-700);
+    }
+
+    .form-group { margin-bottom: 8px; }
+    .form-group label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--slate-600); margin-bottom: 3px; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--slate-300);
+      border-radius: 7px;
+      font-size: 0.85rem;
+      background: #fff;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--teal-700);
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn.blue { background: var(--blue-600); }
+    .btn.sky { background: var(--sky-600); }
+    .btn.green { background: var(--green-600); }
+    .btn.red { background: var(--red-600); }
+    .btn.amber { background: var(--amber-600); }
+    .btn-sm {
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      background: var(--green-600);
+    }
+    .btn-sm.red { background: var(--red-600); }
+    .btn-sm.sky { background: var(--sky-600); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    hr.sep { border: 0; border-top: 1px solid var(--slate-200); margin: 12px 0; }
+
+    .log-box {
+      margin-top: 16px;
+      background: var(--slate-900);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .log-title { color: #5eead4; font-weight: 700; margin-bottom: 6px; }
+    .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
+    .log-entry.err { color: #fca5a5; }
+    .log-entry.ok { color: #86efac; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>TPH-SIM :: Two Point Hospital Interactive Flow Visualizer</h1>
+        <p>Visualisasi Alur Patient Queue (FIFO + Sisip Darurat) &amp; Room Treatment (Multi Linked List)</p>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><span>Antrean</span><strong id="kpiQueue">0/15</strong></div>
+        <div class="kpi"><span>Ditangani</span><strong id="kpiTreated">0/0</strong></div>
+        <div class="kpi"><span>Selesai</span><strong id="kpiDone">0</strong></div>
+        <div class="kpi"><span>Utilisasi</span><strong id="kpiUtil">0%</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="flow-banner">
+      <div class="flow-steps">
+        <span class="step-pill">1. Daftarkan Pasien</span>
+        <span class="arrow">→</span>
+        <span class="step-pill">2. Antrean Reception (Queue / Sisip Darurat)</span>
+        <span class="arrow">→</span>
+        <span class="step-pill">3. Masuk Room (Multi Linked List)</span>
+        <span class="arrow">→</span>
+        <span class="step-pill">4. Selesai Treatment</span>
+      </div>
+      <span class="note-badge">Pendamping Web dari Implementasi Utama C++ (core/ &amp; tph_sim_gui.exe)</span>
+    </div>
+
+    <div class="main-grid">
+      <!-- PANEL KIRI: QUEUE -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>Reception Queue (Linked List)</span>
+          <span id="qCountLabel" style="font-size:0.78rem; color:#475569;">0/15</span>
+        </div>
+        <div class="progress-wrap"><div id="qProgress" class="progress-fill" style="width:0%"></div></div>
+        <div id="queueList" class="queue-list"></div>
+      </section>
+
+      <!-- PANEL TENGAH: MULTI LINKED LIST ROOMS -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>Treatment Rooms (Multi Linked List: Parent → Child)</span>
+          <button class="btn-sm sky" onclick="resetDemo()">Reset Simulasi</button>
+        </div>
+        <div id="roomsGrid" class="rooms-grid"></div>
+      </section>
+
+      <!-- PANEL KANAN: KONTROL -->
+      <section class="panel">
+        <div class="tabs">
+          <button id="tabBtn0" class="tab-btn active" onclick="setTab(0)">Pasien</button>
+          <button id="tabBtn1" class="tab-btn" onclick="setTab(1)">Kelola Room</button>
+          <button id="tabBtn2" class="tab-btn" onclick="setTab(2)">Cari &amp; Stats</button>
+        </div>
+
+        <!-- TAB 0 -->
+        <div id="tab0">
+          <div class="form-group">
+            <label>ID Pasien</label>
+            <input type="number" id="inPid" value="104" />
+          </div>
+          <div class="form-group">
+            <label>Nama Pasien</label>
+            <input type="text" id="inPname" placeholder="Contoh: Rina" />
+          </div>
+          <div class="form-group">
+            <label>Penyakit</label>
+            <select id="inPdisease">
+              <option value="Umum">Umum</option>
+              <option value="Jantung">Jantung</option>
+              <option value="Light-headedness">Light-headedness</option>
+              <option value="Jest Infection">Jest Infection</option>
+              <option value="Mock Star">Mock Star</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Urgensi</label>
+            <select id="inPurg">
+              <option value="1">1 - Biasa (FIFO)</option>
+              <option value="2">2 - Darurat (sisipPrioritas)</option>
+            </select>
+          </div>
+          <button class="btn" onclick="uiDaftarPasien()">+ Daftarkan Pasien (Queue)</button>
+
+          <hr class="sep" />
+
+          <button class="btn sky" onclick="uiAutoAssign()">Auto-Assign Pasien Terdepan (HEAD)</button>
+          <div class="btn-row">
+            <div class="form-group">
+              <label>ID Room Asal</label>
+              <input type="number" id="actRoom" value="1" />
+            </div>
+            <div class="form-group">
+              <label>ID Pasien</label>
+              <input type="number" id="actPid" value="103" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>ID Room Tujuan (untuk Pindah Room)</label>
+            <input type="number" id="actTuj" placeholder="Misal: 2" />
+          </div>
+          <div class="btn-row">
+            <button class="btn blue" onclick="uiManualAssign()">Panggil ke Room</button>
+            <button class="btn green" onclick="uiSelesai()">Selesai Treatment</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn amber" onclick="uiPindahRoom()">Pindah Antar Room</button>
+            <button class="btn red" onclick="uiBatalAntrean()">Batal Antrean</button>
+          </div>
+        </div>
+
+        <!-- TAB 1 -->
+        <div id="tab1" class="hidden">
+          <div class="form-group">
+            <label>ID Room Baru</label>
+            <input type="number" id="rId" value="6" />
+          </div>
+          <div class="form-group">
+            <label>Nama Room</label>
+            <input type="text" id="rName" value="Ward" />
+          </div>
+          <div class="form-group">
+            <label>Jenis Penyakit Ditangani</label>
+            <input type="text" id="rDisease" value="Umum" />
+          </div>
+          <div class="form-group">
+            <label>Kapasitas Maksimal</label>
+            <input type="number" id="rCap" value="3" />
+          </div>
+          <button class="btn" onclick="uiTambahRoom()">+ Tambah Room Baru</button>
+
+          <hr class="sep" />
+
+          <div class="form-group">
+            <label>ID Room yang Dihapus (Harus Kosong)</label>
+            <input type="number" id="rDelId" placeholder="Masukkan ID Room" />
+          </div>
+          <button class="btn red" onclick="uiHapusRoom()">- Hapus Room</button>
+        </div>
+
+        <!-- TAB 2 -->
+        <div id="tab2" class="hidden">
+          <div class="form-group">
+            <label>Cari Pasien (ID atau Nama)</label>
+            <input type="text" id="qSearch" placeholder="Misal: 103 atau Budi" />
+          </div>
+          <button class="btn blue" onclick="uiCariPasien()">Cari di Queue &amp; Room</button>
+          <div id="searchResult" style="margin-top:10px; font-size:0.82rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px;"></div>
+          <hr class="sep" />
+          <div id="statsBox" style="font-size:0.82rem; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px;"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="log-box">
+      <div class="log-title">TRACE OPERASI STRUKTUR DATA (C++ EQUIVALENT LOG)</div>
+      <div id="logContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_QUEUE = 15;
+    let queue = [];
+    let rooms = [];
+    let stats = { totalTerdaftar: 0, totalDarurat: 0, totalSelesai: 0, totalBatal: 0 };
+    let selectedRoomId = 1;
+    let logs = [];
+
+    function addLog(msg, ok = true, trace = '') {
+      const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      logs.unshift({ time, msg, ok, trace });
+      if (logs.length > 6) logs.pop();
+    }
+
+    function resetDemo() {
+      queue = [];
+      rooms = [
+        { idRoom: 1, namaRoom: "Cardiology", jenisPenyakit: "Jantung", kapasitas: 1, children: [] },
+        { idRoom: 2, namaRoom: "GP's Office", jenisPenyakit: "Umum", kapasitas: 2, children: [] },
+        { idRoom: 3, namaRoom: "De-Lux Clinic", jenisPenyakit: "Light-headedness", kapasitas: 1, children: [] },
+        { idRoom: 4, namaRoom: "Clown Clinic", jenisPenyakit: "Jest Infection", kapasitas: 2, children: [] },
+        { idRoom: 5, namaRoom: "Psychiatry", jenisPenyakit: "Mock Star", kapasitas: 2, children: [] }
+      ];
+      stats = { totalTerdaftar: 0, totalDarurat: 0, totalSelesai: 0, totalBatal: 0 };
+      logs = [];
+
+      daftarInternal({ idPasien: 101, namaPasien: "Budi", penyakit: "Umum", urgensi: 1, status: "menunggu" }, true);
+      daftarInternal({ idPasien: 102, namaPasien: "Sari", penyakit: "Light-headedness", urgensi: 1, status: "menunggu" }, true);
+      daftarInternal({ idPasien: 103, namaPasien: "Andi", penyakit: "Jantung", urgensi: 2, status: "menunggu" }, true);
+      addLog("Simulasi direset dengan seed data Two Point Hospital.", true, "initHospital()");
+      render();
+    }
+
+    function patientExists(id) {
+      if (queue.some(p => p.idPasien === id)) return true;
+      return rooms.some(r => r.children.some(p => p.idPasien === id));
+    }
+
+    function daftarInternal(P, silent = false) {
+      if (P.idPasien <= 0 || !P.namaPasien.trim() || !P.penyakit.trim()) {
+        addLog("Data pasien tidak valid.", false);
+        return false;
+      }
+      if (patientExists(P.idPasien)) {
+        addLog(`ID Pasien [${P.idPasien}] sudah ada di sistem.`, false);
+        return false;
+      }
+      if (queue.length >= MAX_QUEUE) {
+        addLog(`Antrean penuh (${queue.length}/${MAX_QUEUE}).`, false, "isFull(Q) == true");
+        return false;
+      }
+
+      if (P.urgensi === 2) {
+        let insertIdx = 0;
+        while (insertIdx < queue.length && queue[insertIdx].urgensi === 2) {
+          insertIdx++;
+        }
+        queue.splice(insertIdx, 0, P);
+        stats.totalDarurat++;
+        if (!silent) {
+          addLog(`Pasien DARURAT [${P.idPasien}] ${P.namaPasien} masuk posisi #${insertIdx + 1}.`, true, "sisipPrioritas(Q, P)");
+        }
+      } else {
+        queue.push(P);
+        if (!silent) {
+          addLog(`Pasien biasa [${P.idPasien}] ${P.namaPasien} masuk belakang antrean.`, true, "enqueue(Q, P)");
+        }
+      }
+      stats.totalTerdaftar++;
+      return true;
+    }
+
+    function assignToRoom(idRoom) {
+      if (queue.length === 0) {
+        addLog("Antrean kosong.", false, "isEmpty(Q) == true");
+        return;
+      }
+      const room = rooms.find(r => r.idRoom === idRoom);
+      if (!room) {
+        addLog(`Room ${idRoom} tidak ditemukan.`, false, "cariRoom(L, idRoom) == nullptr");
+        return;
+      }
+      const front = queue[0];
+      if (room.jenisPenyakit.toLowerCase() !== front.penyakit.toLowerCase()) {
+        addLog(`Penyakit ${front.namaPasien} (${front.penyakit}) tidak cocok dengan ${room.namaRoom} (${room.jenisPenyakit}).`, false);
+        return;
+      }
+      if (room.children.length >= room.kapasitas) {
+        addLog(`${room.namaRoom} penuh (${room.children.length}/${room.kapasitas}), pasien tetap di antrean.`, false, "cekKapasitas(R) == false");
+        return;
+      }
+
+      const p = queue.shift();
+      p.status = "ditangani";
+      room.children.push(p);
+      addLog(`${p.namaPasien} dipanggil dari HEAD antrean ke ${room.namaRoom}.`, true, "dequeue(Q, P) -> insertPasien(R, P)");
+    }
+
+    function uiDaftarPasien() {
+      const pid = parseInt(document.getElementById("inPid").value, 10);
+      const nama = document.getElementById("inPname").value.trim();
+      const penyakit = document.getElementById("inPdisease").value;
+      const urg = parseInt(document.getElementById("inPurg").value, 10);
+      if (daftarInternal({ idPasien: pid, namaPasien: nama, penyakit, urgensi: urg, status: "menunggu" })) {
+        document.getElementById("inPid").value = pid + 1;
+        document.getElementById("inPname").value = "";
+      }
+      render();
+    }
+
+    function uiAutoAssign() {
+      if (queue.length === 0) {
+        addLog("Antrean kosong.", false, "isEmpty(Q) == true");
+        render();
+        return;
+      }
+      const front = queue[0];
+      const room = rooms.find(r => r.jenisPenyakit.toLowerCase() === front.penyakit.toLowerCase() && r.children.length < r.kapasitas);
+      if (!room) {
+        addLog(`Tidak ada room tersedia untuk penyakit ${front.penyakit}.`, false, "cariRoomSesuai(L, P.penyakit) == nullptr");
+      } else {
+        assignToRoom(room.idRoom);
+      }
+      render();
+    }
+
+    function uiManualAssign() {
+      const idRoom = parseInt(document.getElementById("actRoom").value, 10);
+      assignToRoom(idRoom);
+      render();
+    }
+
+    function selesaikanDirect(idRoom, idPasien) {
+      const room = rooms.find(r => r.idRoom === idRoom);
+      if (!room) { addLog("Room tidak ditemukan.", false); render(); return; }
+      const idx = room.children.findIndex(p => p.idPasien === idPasien);
+      if (idx === -1) { addLog(`Pasien ${idPasien} tidak ada di ${room.namaRoom}.`, false); render(); return; }
+      const [done] = room.children.splice(idx, 1);
+      stats.totalSelesai++;
+      addLog(`Treatment ${done.namaPasien} selesai di ${room.namaRoom}.`, true, "deletePasien(R, idPasien)");
+      render();
+    }
+
+    function uiSelesai() {
+      const idRoom = parseInt(document.getElementById("actRoom").value, 10);
+      const idPid = parseInt(document.getElementById("actPid").value, 10);
+      selesaikanDirect(idRoom, idPid);
+    }
+
+    function uiPindahRoom() {
+      const idAsal = parseInt(document.getElementById("actRoom").value, 10);
+      const idPid = parseInt(document.getElementById("actPid").value, 10);
+      const idTuj = parseInt(document.getElementById("actTuj").value, 10);
+      if (idAsal === idTuj) { addLog("Room asal dan tujuan sama.", false); render(); return; }
+      const asal = rooms.find(r => r.idRoom === idAsal);
+      const tuj = rooms.find(r => r.idRoom === idTuj);
+      if (!asal || !tuj) { addLog("Room asal/tujuan tidak ditemukan.", false); render(); return; }
+      if (tuj.children.length >= tuj.kapasitas) { addLog("Room tujuan penuh.", false); render(); return; }
+      const idx = asal.children.findIndex(p => p.idPasien === idPid);
+      if (idx === -1) { addLog("Pasien tidak ditemukan di room asal.", false); render(); return; }
+      const p = asal.children[idx];
+      if (p.penyakit.toLowerCase() !== tuj.jenisPenyakit.toLowerCase()) {
+        addLog(`Penyakit ${p.penyakit} tidak sesuai room tujuan (${tuj.jenisPenyakit}).`, false);
+        render();
+        return;
+      }
+      asal.children.splice(idx, 1);
+      tuj.children.push(p);
+      addLog(`${p.namaPasien} dipindahkan dari ${asal.namaRoom} ke ${tuj.namaRoom}.`, true, "pindahPasien(L, idPasien, asal, tujuan) [pointer relink]");
+      render();
+    }
+
+    function batalDirect(idPid) {
+      const idx = queue.findIndex(p => p.idPasien === idPid);
+      if (idx === -1) { addLog(`Pasien ${idPid} tidak ditemukan di antrean.`, false); render(); return; }
+      const [removed] = queue.splice(idx, 1);
+      stats.totalBatal++;
+      addLog(`Pasien ${removed.namaPasien} membatalkan antrean.`, true, "hapusPasienAntrean(Q, idPasien)");
+      render();
+    }
+
+    function uiBatalAntrean() {
+      const idPid = parseInt(document.getElementById("actPid").value, 10);
+      batalDirect(idPid);
+    }
+
+    function uiTambahRoom() {
+      const idRoom = parseInt(document.getElementById("rId").value, 10);
+      const namaRoom = document.getElementById("rName").value.trim();
+      const jenisPenyakit = document.getElementById("rDisease").value.trim();
+      const kapasitas = parseInt(document.getElementById("rCap").value, 10);
+      if (!namaRoom || !jenisPenyakit || kapasitas <= 0 || rooms.some(r => r.idRoom === idRoom)) {
+        addLog("Gagal menambah room (ID duplikat atau data tidak valid).", false);
+        render();
+        return;
+      }
+      rooms.push({ idRoom, namaRoom, jenisPenyakit, kapasitas, children: [] });
+      document.getElementById("rId").value = idRoom + 1;
+      addLog(`Room ${namaRoom} ditambahkan sebagai parent baru.`, true, "tambahRoom(L, R)");
+      render();
+    }
+
+    function uiHapusRoom() {
+      const idRoom = parseInt(document.getElementById("rDelId").value, 10);
+      const idx = rooms.findIndex(r => r.idRoom === idRoom);
+      if (idx === -1) { addLog("Room tidak ditemukan.", false); render(); return; }
+      if (rooms[idx].children.length > 0) {
+        addLog("Room tidak bisa dihapus karena masih menangani pasien.", false);
+        render();
+        return;
+      }
+      const [del] = rooms.splice(idx, 1);
+      addLog(`Room ${del.namaRoom} dihapus.`, true, "hapusRoom(L, idRoom)");
+      render();
+    }
+
+    function uiCariPasien() {
+      const q = document.getElementById("qSearch").value.trim().toLowerCase();
+      const box = document.getElementById("searchResult");
+      if (!q) { box.innerHTML = "Masukkan ID atau Nama pasien."; return; }
+      const qMatch = queue.find(p => String(p.idPasien) === q || p.namaPasien.toLowerCase() === q);
+      if (qMatch) {
+        box.innerHTML = `<strong>Ditemukan di Antrean Reception:</strong><br>[${qMatch.idPasien}] ${qMatch.namaPasien} — ${qMatch.penyakit} (${qMatch.urgensi === 2 ? 'Darurat' : 'Biasa'})`;
+        return;
+      }
+      for (const r of rooms) {
+        const rMatch = r.children.find(p => String(p.idPasien) === q || p.namaPasien.toLowerCase() === q);
+        if (rMatch) {
+          box.innerHTML = `<strong>Ditemukan di Room [${r.idRoom}] ${r.namaRoom}:</strong><br>[${rMatch.idPasien}] ${rMatch.namaPasien} — ${rMatch.penyakit}`;
+          return;
+        }
+      }
+      box.innerHTML = "Pasien tidak ditemukan di antrean maupun di room.";
+    }
+
+    function selectPatient(pid, rid) {
+      document.getElementById("actPid").value = pid;
+      if (rid !== -1) {
+        selectedRoomId = rid;
+        document.getElementById("actRoom").value = rid;
+      }
+      render();
+    }
+
+    function selectRoom(rid) {
+      selectedRoomId = rid;
+      document.getElementById("actRoom").value = rid;
+      document.getElementById("rDelId").value = rid;
+      render();
+    }
+
+    function setTab(idx) {
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`tab${i}`).classList.toggle("hidden", i !== idx);
+        document.getElementById(`tabBtn${i}`).classList.toggle("active", i === idx);
+      });
+    }
+
+    function render() {
+      const treated = rooms.reduce((acc, r) => acc + r.children.length, 0);
+      const totalCap = rooms.reduce((acc, r) => acc + r.kapasitas, 0);
+      const util = totalCap > 0 ? ((treated / totalCap) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("kpiQueue").textContent = `${queue.length}/${MAX_QUEUE}`;
+      document.getElementById("kpiTreated").textContent = `${treated}/${totalCap}`;
+      document.getElementById("kpiDone").textContent = stats.totalSelesai;
+      document.getElementById("kpiUtil").textContent = `${util}%`;
+
+      document.getElementById("qCountLabel").textContent = `${queue.length}/${MAX_QUEUE}`;
+      const qPct = (queue.length / MAX_QUEUE) * 100;
+      const qBar = document.getElementById("qProgress");
+      qBar.style.width = `${qPct}%`;
+      qBar.className = `progress-fill ${queue.length >= MAX_QUEUE ? 'full' : ''}`;
+
+      const qEl = document.getElementById("queueList");
+      if (queue.length === 0) {
+        qEl.innerHTML = `<div class="empty-txt">Antrean kosong.</div>`;
+      } else {
+        qEl.innerHTML = queue.map((p, idx) => `
+          <div class="q-node ${p.urgensi === 2 ? 'urgent' : 'normal'}" onclick="selectPatient(${p.idPasien}, -1)">
+            <div class="q-top">
+              <div>
+                <span class="badge ${p.urgensi === 2 ? 'urgent' : 'normal'}">${p.urgensi === 2 ? 'DARURAT' : 'BIASA'}</span>
+                ${idx === 0 ? '<span class="badge head">HEAD</span>' : ''}
+              </div>
+              <button class="btn-sm red" onclick="event.stopPropagation(); batalDirect(${p.idPasien})">Batal</button>
+            </div>
+            <strong>[${p.idPasien}] ${p.namaPasien}</strong>
+            <div class="q-meta"><span>Penyakit: ${p.penyakit}</span><span>#${idx + 1}</span></div>
+          </div>
+          ${idx < queue.length - 1 ? '<div class="q-arrow">↓ next</div>' : '<div class="q-arrow">↓ NULL (tail)</div>'}
+        `).join("");
+      }
+
+      const rEl = document.getElementById("roomsGrid");
+      rEl.innerHTML = rooms.map(r => {
+        const isFull = r.children.length >= r.kapasitas;
+        const pct = r.kapasitas > 0 ? (r.children.length / r.kapasitas) * 100 : 0;
+        return `
+          <div class="room-card ${selectedRoomId === r.idRoom ? 'selected' : ''}">
+            <div class="room-head ${isFull ? 'full' : ''}" onclick="selectRoom(${r.idRoom})">
+              <span>[${r.idRoom}] ${r.namaRoom}</span>
+              <span>${r.children.length}/${r.kapasitas}</span>
+            </div>
+            <div class="room-body">
+              <div class="room-spec">
+                <span>Spesialis: <strong>${r.jenisPenyakit}</strong></span>
+                <button class="btn-sm sky" onclick="assignToRoom(${r.idRoom}); render();">Panggil</button>
+              </div>
+              <div class="progress-wrap" style="margin-bottom:6px; height:8px;">
+                <div class="progress-fill ${isFull ? 'full' : 'ok'}" style="width:${pct}%"></div>
+              </div>
+              <div class="child-list">
+                ${r.children.length === 0
+                  ? '<div class="empty-txt">(Room Kosong)</div>'
+                  : r.children.map(c => `
+                    <div class="child-chip ${c.urgensi === 2 ? 'urgent' : ''}" onclick="selectPatient(${c.idPasien}, ${r.idRoom})">
+                      <span><strong>[${c.idPasien}]</strong> ${c.namaPasien}</span>
+                      <button class="btn-sm" onclick="event.stopPropagation(); selesaikanDirect(${r.idRoom}, ${c.idPasien})">Selesai</button>
+                    </div>
+                  `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const dist = {};
+      queue.forEach(p => dist[p.penyakit] = (dist[p.penyakit] || 0) + 1);
+      rooms.forEach(r => r.children.forEach(p => dist[p.penyakit] = (dist[p.penyakit] || 0) + 1));
+      const distLines = Object.keys(dist).length === 0
+        ? "Belum ada pasien aktif."
+        : Object.entries(dist).map(([k, v]) => `• ${k}: ${v} pasien`).join("<br>");
+
+      document.getElementById("statsBox").innerHTML = `
+        <strong>Statistik Operasional:</strong><br>
+        • Total Terdaftar: ${stats.totalTerdaftar} (Darurat: ${stats.totalDarurat})<br>
+        • Selesai Treatment: ${stats.totalSelesai}<br>
+        • Batal Antre: ${stats.totalBatal}<br>
+        • Utilisasi RS: ${util}%<br><br>
+        <strong>Distribusi Penyakit Aktif:</strong><br>${distLines}
+      `;
+
+      document.getElementById("logContainer").innerHTML = logs.map(l =>
+        `<div class="log-entry ${l.ok ? 'ok' : 'err'}">[${l.time}] ${l.ok ? '[OK]' : '[!]'} ${l.msg}${l.trace ? `  // ${l.trace}` : ''}</div>`
+      ).join("");
+    }
+
+    resetDemo();
+  </script>
+</body>
+</html>
